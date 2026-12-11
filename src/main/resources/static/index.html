@@ -127,12 +127,22 @@
 
   .quick-info { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 14px 16px; font-size: .88rem; color: #0369a1; margin-bottom: 16px; }
   .quick-info code { background: #e0f2fe; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+
+  /* Language switcher (FR | EN) */
+  .lang-switch { display: inline-flex; border: 1px solid rgba(255,255,255,.55); border-radius: 6px; overflow: hidden; }
+  .lang-switch button { background: transparent; color: #fff; border: none; padding: 4px 10px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+  .lang-switch button + button { border-left: 1px solid rgba(255,255,255,.55); }
+  .lang-switch button.active { background: #fff; color: #1e3a5f; }
+  .login-card .lang-switch { float: right; border-color: var(--primary); }
+  .login-card .lang-switch button { color: var(--primary); }
+  .login-card .lang-switch button.active { background: var(--primary); color: #fff; }
 </style>
 </head>
 <body>
 
 <div id="loginPage">
   <div class="login-card">
+    <div class="lang-switch" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" onclick="setLang('fr')">FR</button><button type="button" data-lang="en" onclick="setLang('en')">EN</button></div>
     <h1>Clinique Médicale</h1>
     <p>Portail de gestion médicale</p>
 
@@ -144,8 +154,8 @@
     </div>
 
     <div class="tabs">
-      <button class="tab active" onclick="switchTab('login')">Connexion</button>
-      <button class="tab" onclick="switchTab('register')">Inscription Patient</button>
+      <button class="tab active" data-tab="login" onclick="switchTab('login')">Connexion</button>
+      <button class="tab" data-tab="register" onclick="switchTab('register')">Inscription Patient</button>
     </div>
 
     <div id="loginForm">
@@ -203,6 +213,7 @@
     <div class="logo">Clinique Médicale</div>
     <div class="nav-links" id="navLinks"></div>
     <div class="user-info">
+      <div class="lang-switch" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" onclick="setLang('fr')">FR</button><button type="button" data-lang="en" onclick="setLang('en')">EN</button></div>
       <span class="user-badge" id="userBadge"></span>
       <button class="btn-logout" onclick="logout()">Déconnexion</button>
     </div>
@@ -213,15 +224,218 @@
 <div id="modalContainer"></div>
 
 <script>
+// ---------------------------------------------------------------------------
+// Bilinguisme FR / EN : le français est la langue source du portail.
+// Les textes affichés sont remplacés par leur traduction anglaise à l'écran
+// (le français d'origine est mémorisé et rétabli au retour en français).
+// ---------------------------------------------------------------------------
+const LANG_KEY = 'clinique-langue';
+const EN = {
+ "Clinique Médicale – Portail": "Medical Clinic – Portal",
+ "Clinique Médicale": "Medical Clinic",
+ "Portail de gestion médicale": "Medical management portal",
+ "Comptes de démo :": "Demo accounts:",
+ "Admin :": "Admin:",
+ "Médecin :": "Doctor:",
+ "Patient : inscrivez-vous ci-dessous": "Patient: sign up below",
+ "Connexion": "Sign in",
+ "Inscription Patient": "Patient sign-up",
+ "Email": "Email",
+ "votre@email.com": "your@email.com",
+ "Mot de passe": "Password",
+ "Se connecter": "Sign in",
+ "Nom": "Last name",
+ "Prénom": "First name",
+ "Ex.: Aicha": "e.g.: Aicha",
+ "Ex.: aicha.toure@email.com": "e.g.: aicha.toure@email.com",
+ "Téléphone": "Phone",
+ "(Ex.: 514-555-1234": "(e.g.: 514-555-1234",
+ "Date de naissance": "Date of birth",
+ "Créer mon compte": "Create my account",
+ "Déconnexion": "Log out",
+ "Tableau de bord": "Dashboard",
+ "Rendez-vous": "Appointments",
+ "Médecins": "Doctors",
+ "Ordonnances": "Prescriptions",
+ "Dossiers médicaux": "Medical records",
+ "Mes Ordonnances": "My prescriptions",
+ "Mes Dossiers": "My records",
+ "Chargement…": "Loading…",
+ "Total rendez-vous": "Total appointments",
+ "RDV à venir": "Upcoming appointments",
+ "Mes rendez-vous": "My appointments",
+ "À venir": "Upcoming",
+ "Aucun rendez-vous récent": "No recent appointments",
+ "Rendez-vous récents": "Recent appointments",
+ "Médecin": "Doctor",
+ "Statut": "Status",
+ "＋ Nouveau RDV": "＋ New appointment",
+ "Aucun rendez-vous": "No appointments",
+ "Date/Heure": "Date/Time",
+ "Motif": "Reason",
+ "Durée": "Duration",
+ "✓ Confirmer": "✓ Confirm",
+ "✓ Terminer": "✓ Complete",
+ "✗ Annuler": "✗ Cancel",
+ "-- Sélectionner --": "-- Select --",
+ "Nouveau Rendez-vous": "New appointment",
+ "Date et Heure": "Date and time",
+ "Durée (min)": "Duration (min)",
+ "Consultation générale…": "General consultation…",
+ "Annuler": "Cancel",
+ "Créer": "Create",
+ "＋ Nouveau Patient": "＋ New patient",
+ "N° Dossier": "Record no.",
+ "Actif": "Active",
+ "Inactif": "Inactive",
+ "Aucun patient": "No patients",
+ "＋ Nouveau Médecin": "＋ New doctor",
+ "Spécialité": "Specialty",
+ "Horaires": "Hours",
+ "Durée consult.": "Consult. duration",
+ "Désactiver": "Deactivate",
+ "Aucun médecin": "No doctors",
+ "🩺 Nouveau Médecin": "🩺 New doctor",
+ "Durée consult. (min)": "Consult. duration (min)",
+ "Début travail": "Work start",
+ "Fin travail": "Work end",
+ "＋ Nouvelle Ordonnance": "＋ New prescription",
+ "Médicaments": "Medications",
+ "Posologie": "Dosage",
+ "Expiration": "Expiry",
+ "Aucune ordonnance": "No prescriptions",
+ "Nouvelle Ordonnance": "New prescription",
+ "Paracétamol 1000mg, Ibuprofène 400mg…": "Acetaminophen 1000mg, Ibuprofen 400mg…",
+ "3x/jour pendant 7 jours…": "3x/day for 7 days…",
+ "Date d'expiration": "Expiry date",
+ "Instructions spéciales": "Special instructions",
+ "À prendre avec de la nourriture…": "Take with food…",
+ "Dossiers Médicaux": "Medical records",
+ "＋ Nouveau Dossier": "＋ New record",
+ "Mes Dossiers Médicaux": "My medical records",
+ "Aucun dossier médical": "No medical records",
+ "Diagnostic": "Diagnosis",
+ "Symptômes": "Symptoms",
+ "Nouveau Dossier Médical": "New medical record",
+ "Notes du médecin": "Doctor's notes",
+ "Nouveau Patient": "New patient",
+ "Veuillez remplir tous les champs.": "Please fill in all fields.",
+ "Veuillez remplir tous les champs obligatoires.": "Please fill in all required fields.",
+ "Compte créé ! Vous pouvez vous connecter.": "Account created! You can now sign in.",
+ "Veuillez sélectionner une date.": "Please select a date.",
+ "Rendez-vous créé !": "Appointment created!",
+ "RDV confirmé !": "Appointment confirmed!",
+ "RDV terminé !": "Appointment completed!",
+ "RDV annulé.": "Appointment cancelled.",
+ "Confirmer l'annulation ?": "Confirm the cancellation?",
+ "Médecin créé !": "Doctor created!",
+ "Désactiver ce médecin ?": "Deactivate this doctor?",
+ "Médecin désactivé.": "Doctor deactivated.",
+ "Ordonnance créée !": "Prescription created!",
+ "Dossier créé !": "Record created!",
+ "Veuillez sélectionner un patient.": "Please select a patient.",
+ "Patient créé !": "Patient created!"
+};
+const ENUM = {"PLANIFIE": "SCHEDULED", "CONFIRME": "CONFIRMED", "ANNULE": "CANCELLED", "TERMINE": "COMPLETED", "MEDECIN": "DOCTOR", "GENERALISTE": "GENERAL PRACTICE", "CARDIOLOGIE": "CARDIOLOGY", "DERMATOLOGIE": "DERMATOLOGY", "NEUROLOGIE": "NEUROLOGY", "PEDIATRIE": "PEDIATRICS", "GYNECOLOGIE": "GYNECOLOGY", "ORTHOPEDIE": "ORTHOPEDICS", "OPHTALMOLOGIE": "OPHTHALMOLOGY", "ORL": "ENT", "PSYCHIATRIE": "PSYCHIATRY", "RADIOLOGIE": "RADIOLOGY", "UROLOGIE": "UROLOGY"};
+const ENUM_RE = new RegExp('\\b(' + Object.keys(ENUM).join('|') + ')\\b', 'g');
+let lang = (() => {
+  try { const saved = localStorage.getItem(LANG_KEY); if (saved === 'fr' || saved === 'en') return saved; } catch (e) {}
+  return (navigator.language || 'fr').toLowerCase().startsWith('en') ? 'en' : 'fr';
+})();
+function currentLang() { return lang; }
+
+function translateText(text) {
+  const m = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const core = m[2].replace(/\s+/g, ' ');
+  if (!core) return text;
+  let out = Object.prototype.hasOwnProperty.call(EN, core) ? EN[core] : core.replace(ENUM_RE, w => ENUM[w]);
+  return out === core ? text : m[1] + out + m[3];
+}
+
+const textSeen = new WeakMap();   // noeud texte -> {fr, en}
+const attrSeen = new WeakMap();   // élément -> { attribut: {fr, en} }
+const ATTRS = ['placeholder', 'title'];
+
+function applyTextNode(node) {
+  const rec = textSeen.get(node);
+  const fr = rec && (node.nodeValue === rec.en || node.nodeValue === rec.fr) ? rec.fr : node.nodeValue;
+  if (lang === 'en') {
+    const en = translateText(fr);
+    if (en !== fr) { textSeen.set(node, { fr, en }); if (node.nodeValue !== en) node.nodeValue = en; }
+    else if (rec) textSeen.delete(node);
+  } else if (rec && node.nodeValue === rec.en) {
+    node.nodeValue = rec.fr; textSeen.delete(node);
+  }
+}
+
+function applyAttrs(el) {
+  const seen = attrSeen.get(el) || {};
+  for (const a of ATTRS) {
+    if (!el.hasAttribute(a)) continue;
+    const rec = seen[a], cur = el.getAttribute(a);
+    const fr = rec && (cur === rec.en || cur === rec.fr) ? rec.fr : cur;
+    if (lang === 'en') {
+      const en = translateText(fr);
+      if (en !== fr) { seen[a] = { fr, en }; if (cur !== en) el.setAttribute(a, en); }
+      else delete seen[a];
+    } else if (rec && cur === rec.en) { el.setAttribute(a, rec.fr); delete seen[a]; }
+  }
+  attrSeen.set(el, seen);
+}
+
+function applyAll(root) {
+  if (root.nodeType === Node.TEXT_NODE) { applyTextNode(root); return; }
+  if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+  });
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(applyTextNode);
+  if (root.nodeType === Node.ELEMENT_NODE) applyAttrs(root);
+  (root.querySelectorAll ? root.querySelectorAll('[placeholder],[title]') : []).forEach(applyAttrs);
+}
+
+const observer = new MutationObserver(mutations => {
+  for (const m of mutations) {
+    if (m.type === 'childList') m.addedNodes.forEach(n => applyAll(n));
+    else if (m.type === 'characterData') applyTextNode(m.target);
+    else if (m.type === 'attributes') applyAttrs(m.target);
+  }
+});
+
+function setLang(next) {
+  lang = next;
+  try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+  document.documentElement.lang = lang;
+  document.title = lang === 'en' ? EN['Clinique Médicale – Portail'] : 'Clinique Médicale – Portail';
+  document.querySelectorAll('.lang-switch button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  applyAll(document.body);
+  // Réaffiche la page courante pour que les dates et les données suivent la langue.
+  const app = document.getElementById('app');
+  if (app && !app.classList.contains('hidden') && typeof navigateTo === 'function') navigateTo(currentPage);
+}
+
+// Les boîtes de dialogue du navigateur ne passent pas par le DOM.
+const nativeConfirm = window.confirm.bind(window);
+window.confirm = message => nativeConfirm(lang === 'en' ? translateText(String(message)) : message);
+
+document.addEventListener('DOMContentLoaded', () => {
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  setLang(lang);
+});
+</script>
+
+<script>
 const API = '';
+let currentPage = 'dashboard';
 let token = null, currentUser = null;
 
 const $ = id => document.getElementById(id);
-const fmt = dt => dt ? new Date(dt).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '–';
-const fmtDate = d => d ? new Date(d).toLocaleDateString('fr-FR') : '–';
+const fmt = dt => dt ? new Date(dt).toLocaleString(lang === 'en' ? 'en-CA' : 'fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '–';
+const fmtDate = d => d ? new Date(d).toLocaleDateString(lang === 'en' ? 'en-CA' : 'fr-FR') : '–';
 
 async function api(method, path, body) {
-  const headers = {'Content-Type':'application/json'};
+  const headers = {'Content-Type':'application/json', 'Accept-Language': currentLang()};
   if (token) headers['Authorization'] = 'Bearer ' + token;
   const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const text = await res.text();
@@ -253,7 +467,7 @@ function modal(html) {
 function closeModal() { $('modalContainer').innerHTML = ''; }
 
 function switchTab(t) {
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.textContent.includes(t==='login'?'Connexion':'Inscription')));
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   $('loginForm').classList.toggle('hidden', t!=='login');
   $('registerForm').classList.toggle('hidden', t!=='register');
 }
@@ -319,6 +533,7 @@ function buildNav() {
 }
 
 function navigateTo(page) {
+  currentPage = page;
   document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
   const btn = $('nav_'+page);
   if(btn) btn.classList.add('active');
